@@ -1,88 +1,88 @@
 # Actividad T2 — TCP simplificado con Go-Back-N y control de congestión
 
-Implementación educativa de un socket TCP sobre UDP con Stop & Wait, Go-Back-N y control de congestión tipo TCP Tahoe (slow start y congestion avoidance). Los segmentos usan el formato `SYN|||ACK|||FIN|||seq|||payload`.
+Educational implementation of a TCP-like socket on top of UDP featuring Stop & Wait, Go-Back-N, and TCP Tahoe-style congestion control (slow start and congestion avoidance). Segments use the format `SYN|||ACK|||FIN|||seq|||payload`.
 
-## Archivos principales
+## Main files
 
-| Archivo | Descripción |
+| File | Description |
 | --- | --- |
-| `SocketTCP.py` | Handshake, cierre, `send`/`recv` con `mode`, Go-Back-N y control de congestión. |
-| `CongestionControl.py` | Modela `cwnd`, `ssthresh`, slow start y AIMD. |
-| `slidingWindowCC.py` | Ventana deslizante con números de secuencia según bytes enviados. |
-| `socketUDP.py` | Wrapper UDP con timers múltiples (material de la actividad anterior). |
-| `timerList.py` | Timers usados por Go-Back-N en `SocketTCP`. |
-| `ejemplo_de_uso_sliding_windowCC.py` | Ejemplo de `move_window`, `update_window_size` y `put_data`. |
-| `CongestionControl_test.py` | Pruebas unitarias de `CongestionControl` (material u-cursos). |
-| `test_transfer.py` | Prueba local de transferencia Stop & Wait y Go-Back-N. |
-| `tcp_app.py` | Cliente/servidor para transferir archivos. |
-| `informe_t2.md` | Informe y respuestas de la actividad. |
+| `SocketTCP.py` | Handshake, connection close, `send`/`recv` with `mode`, Go-Back-N and congestion control. |
+| `CongestionControl.py` | Models `cwnd`, `ssthresh`, slow start and AIMD behavior. |
+| `slidingWindowCC.py` | Sliding window implementation where sequence numbers are based on bytes sent. |
+| `socketUDP.py` | UDP wrapper with multiple timers (from the previous assignment). |
+| `timerList.py` | Timer utilities used by Go-Back-N in `SocketTCP`. |
+| `ejemplo_de_uso_sliding_windowCC.py` | Example demonstrating `move_window`, `update_window_size` and `put_data`. |
+| `CongestionControl_test.py` | Unit tests for `CongestionControl` (course material). |
+| `test_transfer.py` | Local transfer test for Stop & Wait and Go-Back-N. |
+| `tcp_app.py` | Simple client/server app for file transfer. |
+| `informe_t2.md` | Report and answers for the assignment. |
 
-## Cumplimiento de `t2.md`
+## Compliance with `t2.md`
 
-| Requisito | Estado |
+| Requirement | Status |
 | --- | --- |
-| Clase `CongestionControl` con API indicada | Implementada en `CongestionControl.py` |
-| Test `CongestionControl_test.py` con distintos MSS | `python3 CongestionControl_test.py` |
-| `send_using_stop_and_wait` / `recv_using_stop_and_wait` | En `SocketTCP.py` |
-| `send` / `recv` con `mode` (`stop_and_wait`, `go_back_n`) | En `SocketTCP.py` |
-| `send_using_go_back_n` con `SlidingWindowCC` y MSS=8 | En `SocketTCP.py` |
-| `congestion_controler`, `event_ack_received`, `event_timeout`, `update_window_size` | En `send_using_go_back_n` |
-| `window_size` inicial = `get_MSS_in_cwnd()` (= 1 al inicio) | Sí, con `cwnd = 1 MSS` |
-| Modo debug (`set_debug_on`, `_print_cc_state`) | Sí |
+| `CongestionControl` class with the specified API | Implemented in `CongestionControl.py` |
+| `CongestionControl_test.py` with different MSS values | Run using `python3 CongestionControl_test.py` |
+| `send_using_stop_and_wait` / `recv_using_stop_and_wait` | Implemented in `SocketTCP.py` |
+| `send` / `recv` with `mode` (`stop_and_wait`, `go_back_n`) | Implemented in `SocketTCP.py` |
+| `send_using_go_back_n` using `SlidingWindowCC` and MSS=8 | Implemented in `SocketTCP.py` |
+| `congestion_controler`, `event_ack_received`, `event_timeout`, `update_window_size` handlers | Implemented inside `send_using_go_back_n` |
+| Initial `window_size` = `get_MSS_in_cwnd()` (i.e. 1 at start) | Yes — `cwnd = 1 MSS` initially |
+| Debug mode (`set_debug_on`, `_print_cc_state`) | Available |
 
-Go-Back-N en el emisor usa `slidingWindowCC` y `timerList`. `socketUDP.py` corresponde al módulo de la actividad previa; el ejemplo de ventana está en `ejemplo_de_uso_sliding_windowCC.py`.
+The sender's Go-Back-N uses `slidingWindowCC` and `timerList`. `socketUDP.py` contains the UDP utilities from the prior assignment; the sliding-window example is in `ejemplo_de_uso_sliding_windowCC.py`.
 
-## Control de congestión (`CongestionControl.py`)
+## Congestion control (`CongestionControl.py`)
 
 ```python
 CongestionControl(MSS: int)
 ```
 
-| Función | Descripción |
+| Function | Description |
 | --- | --- |
-| `get_cwnd()` | Ventana de congestión en bytes. |
-| `get_MSS_in_cwnd()` | Cantidad de MSS completos en `cwnd` (tamaño de ventana en segmentos). |
-| `event_ack_received()` | Aumenta `cwnd` (slow start: +1 MSS; AIMD: +MSS/cwnd). |
-| `event_timeout()` | `ssthresh = cwnd // 2`, `cwnd = 1 MSS`, vuelve a slow start. |
-| `is_state_slow_start()` | `True` si está en slow start. |
-| `is_state_congestion_avoidance()` | `True` si está en congestion avoidance. |
-| `get_ssthresh()` | Umbral slow start (`None` hasta el primer timeout). |
+| `get_cwnd()` | Congestion window size in bytes. |
+| `get_MSS_in_cwnd()` | Number of full MSS units that fit in `cwnd` (window size in segments). |
+| `event_ack_received()` | Increases `cwnd` (slow start: +1 MSS; AIMD: +MSS/cwnd). |
+| `event_timeout()` | Sets `ssthresh = cwnd // 2`, `cwnd = 1 MSS`, and returns to slow start. |
+| `is_state_slow_start()` | Returns `True` if in slow start. |
+| `is_state_congestion_avoidance()` | Returns `True` if in congestion avoidance. |
+| `get_ssthresh()` | Returns the slow-start threshold (`None` until the first timeout). |
 
-En Go-Back-N: `congestion_controler = CongestionControl(8)`, división del mensaje en trozos de 8 bytes, `window_size = get_MSS_in_cwnd()` (inicialmente **1**).
+For Go-Back-N the controller is typically created as `congestion_controler = CongestionControl(8)`, messages are split into 8-byte chunks, and `window_size = get_MSS_in_cwnd()` (initially **1**).
 
-## Ventana deslizante (`slidingWindowCC.py`)
+## Sliding window (`slidingWindowCC.py`)
 
-| Función | Descripción |
+| Function | Description |
 | --- | --- |
-| `__init__(window_size, data_list, initial_seq)` | Crea la ventana y calcula `seq` por largo en bytes. |
-| `move_window(steps_to_move)` | Avanza la ventana. |
-| `update_window_size(new_window_size)` | Ajusta el tamaño (crece o reduce). |
-| `get_sequence_number(window_index)` | Número de secuencia en una celda. |
-| `get_data(window_index)` | Payload en una celda. |
-| `put_data(data, seq, window_index)` | Inserta datos en una celda. |
+| `__init__(window_size, data_list, initial_seq)` | Creates the window and computes sequence numbers by byte length. |
+| `move_window(steps_to_move)` | Advances the window. |
+| `update_window_size(new_window_size)` | Adjusts the window size (grow or shrink). |
+| `get_sequence_number(window_index)` | Returns the sequence number at a window cell. |
+| `get_data(window_index)` | Returns the payload at a window cell. |
+| `put_data(data, seq, window_index)` | Inserts data into a window cell. |
 
-Ejemplo interactivo:
+Interactive example:
 
 ```bash
 python3 ejemplo_de_uso_sliding_windowCC.py
 ```
 
-## Socket UDP con timers (`socketUDP.py`)
+## UDP socket with timers (`socketUDP.py`)
 
-| Función | Descripción |
+| Function | Description |
 | --- | --- |
-| `bind(address)` | Asocia el socket UDP. |
-| `settimeout(timeout)` | Tiempo de espera de cada timer. |
-| `set_timer_list_length(n)` | Cantidad de timers simultáneos. |
-| `sendto(data, address, timer_index=0)` | Envía y arranca el timer indicado. |
-| `recvfrom(buffer_size)` | Recibe o lanza `TimeoutError` con el índice del timer. |
-| `stop_timer(timer_index)` | Detiene y resetea un timer. |
-| `get_stopped_timers()` | Índices de timers que ya vencieron. |
-| `close()` | Cierra el socket. |
+| `bind(address)` | Binds the UDP socket. |
+| `settimeout(timeout)` | Sets the timeout for each timer. |
+| `set_timer_list_length(n)` | Number of simultaneous timers. |
+| `sendto(data, address, timer_index=0)` | Sends data and starts the specified timer. |
+| `recvfrom(buffer_size)` | Receives data or raises `TimeoutError` indicating which timer expired. |
+| `stop_timer(timer_index)` | Stops and resets a timer. |
+| `get_stopped_timers()` | Returns indices of timers that have already expired. |
+| `close()` | Closes the socket. |
 
-## Socket TCP (`SocketTCP.py`)
+## TCP-like socket (`SocketTCP.py`)
 
-Modos de envío y recepción:
+Send/receive modes:
 
 ```python
 sock.send(data, mode="stop_and_wait")   # default
@@ -92,95 +92,95 @@ sock.send(data, mode="go_back_n")
 sock.recv(1024, mode="go_back_n")
 ```
 
-| Función | Descripción |
+| Function | Description |
 | --- | --- |
-| `send_using_stop_and_wait(message)` | Un segmento en vuelo; chunks de 16 bytes. |
-| `recv_using_stop_and_wait(buffer_size)` | Recepción ordenada con ACK por segmento. |
-| `send_using_go_back_n(message)` | Go-Back-N + `CongestionControl` + `SlidingWindowCC`. |
-| `recv_using_go_back_n(buffer_size)` | Receptor compatible (ACK acumulativo in-order). |
-| `_send_gbn_window(...)` | Envía/retransmite la ventana actual. |
-| `_update_cc_window(sender_window)` | Sincroniza `window_size` con `cwnd`. |
-| `_resolve_gbn_ack_steps(...)` | Avance por ACK; caso borde si la ventana se redujo. |
-| `set_loss_probability(p)` | Pérdida simulada en el emisor (0–100). |
-| `set_debug_on()` / `set_debug_off()` | Trazas de segmentos y congestión. |
+| `send_using_stop_and_wait(message)` | Sends a single in-flight segment; chunks are 16 bytes. |
+| `recv_using_stop_and_wait(buffer_size)` | Ordered receive with one ACK per segment. |
+| `send_using_go_back_n(message)` | Go-Back-N sender integrated with `CongestionControl` and `SlidingWindowCC`. |
+| `recv_using_go_back_n(buffer_size)` | Compatible receiver (cumulative in-order ACKs). |
+| `_send_gbn_window(...)` | Sends/retransmits the current window. |
+| `_update_cc_window(sender_window)` | Synchronizes `window_size` with `cwnd`. |
+| `_resolve_gbn_ack_steps(...)` | Advances the window based on ACKs; handles edge cases when window shrinks. |
+| `set_loss_probability(p)` | Simulated loss probability on the sender (0–100). |
+| `set_debug_on()` / `set_debug_off()` | Enable/disable tracing of segments and congestion state. |
 
-## Cómo ejecutar las pruebas
+## How to run the tests
 
-Usar `python3` en todos los comandos.
+Use `python3` for all commands.
 
-### 1. Control de congestión (Parte 1 de `t2.md`)
+### 1. Congestion control (Part 1 of `t2.md`)
 
 ```bash
 python3 CongestionControl_test.py
 ```
 
-Debe imprimir cinco líneas `passed` por cada MSS (4, 7, 8, 16): inicialización, ACKs en slow start, timeout, paso a AIMD y timeout en avoidance.
+It should print five `passed` lines for each MSS value (4, 7, 8, 16): initialization, ACKs during slow start, timeout, transition to AIMD, and timeout during avoidance.
 
-Prueba manual con otro MSS:
+Manual test with a different MSS:
 
 ```python
 from CongestionControl_test import congestion_control_object_test
 congestion_control_object_test(MSS=7)
 ```
 
-### 2. Ventana deslizante (ejemplo del curso)
+### 2. Sliding window example (course demo)
 
 ```bash
 python3 ejemplo_de_uso_sliding_windowCC.py
 ```
 
-### 3. Transferencia local
+### 3. Local transfer
 
 ```bash
 python3 test_transfer.py
 ```
 
-Salida esperada: `transfer ok (stop_and_wait)` y `transfer ok (go_back_n)`.
+Expected output: `transfer ok (stop_and_wait)` and `transfer ok (go_back_n)`.
 
-### 4. Transferir archivos con `tcp_app.py`
+### 4. File transfer with `tcp_app.py`
 
-Terminal 1 (servidor):
+Terminal 1 (server):
 
 ```bash
 python3 tcp_app.py server --host 127.0.0.1 --port 8000 --mode go_back_n --file recibido.bin
 ```
 
-Terminal 2 (cliente):
+Terminal 2 (client):
 
 ```bash
 python3 tcp_app.py client --host 127.0.0.1 --port 8000 --mode go_back_n --file archivo.bin
 ```
 
-Con pérdida simulada del 20 % y debug de congestión:
+With simulated 20% loss and congestion debug enabled:
 
 ```bash
 python3 tcp_app.py client --host 127.0.0.1 --port 8000 --mode go_back_n --file archivo.bin --loss 20 --debug
 ```
 
-Stop & Wait (actividad anterior):
+Stop & Wait (previous assignment):
 
 ```bash
 python3 tcp_app.py server --mode stop_and_wait --file recibido.bin
 python3 tcp_app.py client --mode stop_and_wait --file archivo.bin
 ```
 
-### 5. Verificación rápida de sintaxis
+### 5. Quick syntax check
 
 ```bash
 python3 -m py_compile SocketTCP.py CongestionControl.py slidingWindowCC.py socketUDP.py timerList.py
 ```
 
-## Resultados verificados
+## Verified results
 
-| Prueba | Resultado |
+| Test | Result |
 | --- | --- |
-| `python3 CongestionControl_test.py` | Pasa para MSS 4, 7, 8 y 16 |
-| `python3 ejemplo_de_uso_sliding_windowCC.py` | Ejecuta sin errores |
-| `python3 test_transfer.py` | `transfer ok` en ambos modos |
-| `tcp_app.py` Go-Back-N sin pérdida | Transferencia íntegra |
+| `python3 CongestionControl_test.py` | Passes for MSS 4, 7, 8 and 16 |
+| `python3 ejemplo_de_uso_sliding_windowCC.py` | Runs without errors |
+| `python3 test_transfer.py` | `transfer ok` in both modes |
+| `tcp_app.py` Go-Back-N without loss | Successful end-to-end transfer |
 
-## Limitaciones
+## Limitations
 
-- No implementa fast recovery (TCP Tahoe simplificado).
-- La pérdida se simula en el emisor con `set_loss_probability`.
-- Segmentos en formato pedagógico, no compatibles con TCP real del SO.
+- Fast recovery is not implemented (this is a simplified TCP Tahoe). 
+- Loss is simulated at the sender via `set_loss_probability`.
+- Segment format is pedagogical and not compatible with the OS TCP implementation.

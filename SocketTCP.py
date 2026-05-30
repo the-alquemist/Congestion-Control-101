@@ -234,7 +234,7 @@ class SocketTCP:
                     self._resend_handshake_final_ack()
                     continue
 
-                if header.get("SYN") == 1 and header.get("ACK") == 0 and header.get("seq") == self.last_peer_seq:
+                if header.get("SYN") == 0 and header.get("ACK") == 0 and header.get("seq") == self.last_peer_seq:
                     try:
                         self.message_length = int(payload.decode("utf-8"))
                     except Exception:
@@ -243,7 +243,7 @@ class SocketTCP:
                     send_ack(header.get("seq") + len(payload))
                     self.last_peer_seq = header.get("seq") + len(payload)
                     break
-                if header.get("SYN") == 1 and header.get("ACK") == 0 and header.get("seq") < self.last_peer_seq:
+                if header.get("SYN") == 0 and header.get("ACK") == 0 and header.get("seq") < self.last_peer_seq:
                     send_ack(header.get("seq") + len(payload))
 
         target_size = min(buffer_size, self.bytes_remaining)
@@ -257,11 +257,11 @@ class SocketTCP:
             self.remote_address = address
             self.remote_port = port
 
-            if header.get("SYN") == 1 and header.get("ACK") == 0 and header.get("seq") == self.last_peer_seq:
+            if header.get("SYN") == 0 and header.get("ACK") == 0 and header.get("seq") == self.last_peer_seq:
                 self.buffer += payload
                 send_ack(header.get("seq") + len(payload))
                 self.last_peer_seq = header.get("seq") + len(payload)
-            elif header.get("SYN") == 1 and header.get("ACK") == 0 and header.get("seq") < self.last_peer_seq:
+            elif header.get("SYN") == 0 and header.get("ACK") == 0 and header.get("seq") < self.last_peer_seq:
                 send_ack(header.get("seq") + len(payload))
 
         bytes_to_return = min(buffer_size, self.bytes_remaining, len(self.buffer))
@@ -419,7 +419,7 @@ class SocketTCP:
         ]
 
     def _create_data_segment(self, seq: int, payload: bytes) -> bytes:
-        header = {"SYN": 1, "ACK": 0, "FIN": 0, "seq": seq}
+        header = {"SYN": 0, "ACK": 0, "FIN": 0, "seq": seq}
         return self.create_segment(header, payload)
 
     def _is_stale_syn_ack(self, header: dict[str, int]) -> bool:
