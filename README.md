@@ -1,4 +1,4 @@
-# Actividad T2 — TCP simplificado con Go-Back-N y control de congestión
+# Actividad T2 — TCP simplificado con Go-Back-N y control de congestión - CC4303
 
 Educational implementation of a TCP-like socket on top of UDP featuring Stop & Wait, Go-Back-N, and TCP Tahoe-style congestion control (slow start and congestion avoidance). Segments use the format `SYN|||ACK|||FIN|||seq|||payload`.
 
